@@ -1,0 +1,49 @@
+version: "3.9"
+
+services:
+
+  backend:
+    build:
+      context: ./ai-college-backend
+      dockerfile: Dockerfile
+    container_name: ai-backend
+    ports:
+      - "5000:5000"
+    depends_on:
+      - ml-service
+      - db
+    environment:
+      - ML_SERVICE_URL=http://ml-service:8000
+      - DB_CONNECTION=Server=10.173.17.46,1400;Database=CollegeDB;User=sa;Password=sap@123
+
+  ml-service:
+    build:
+      context: ./ai-college-ml
+      dockerfile: Dockerfile
+    container_name: ai-ml
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ./ai-college-frontend
+      dockerfile: Dockerfile
+    container_name: ai-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: ai-sql
+    environment:
+      SA_PASSWORD: "YourStrong@Passw0rd"
+      ACCEPT_EULA: "Y"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sql_data:/var/opt/mssql
+
+volumes:
+  sql_data:
