@@ -1,20 +1,36 @@
 using ai_college_backend.Services;
+using ai_college_backend.Services.College;
+using ai_college_backend.Services.Interfaces;
+using ai_college_backend.Services.ML;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services
+// CORS
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll",
+        policy =>
+        {
+            policy.AllowAnyOrigin()
+                  .AllowAnyMethod()
+                  .AllowAnyHeader();
+        });
+});
+
+// Services
 builder.Services.AddControllers();
-builder.Services.AddEndpointsApiExplorer();   //REQUIRED
-builder.Services.AddSwaggerGen();             // Swagger
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
 
-builder.Services.AddHttpClient();             // (for ML later)
-
-// FIX HERE
-builder.Services.AddHttpClient<MLService>();
+builder.Services.AddHttpClient();
+builder.Services.AddHttpClient<IMLService, MLService>();
+builder.Services.AddScoped<IRankService, RankService>();
 
 var app = builder.Build();
 
-// Middleware
+// VERY IMPORTANT ORDER
+app.UseCors("AllowAll");   // must be BEFORE MapControllers
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -26,4 +42,3 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
-

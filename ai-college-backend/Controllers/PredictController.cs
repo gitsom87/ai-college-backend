@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using ai_college_backend.Models;
-using ai_college_backend.Services;
+using ai_college_backend.Services.Interfaces;
+using ai_college_backend.Models.ML;
 
 namespace ai_college_backend.Controllers
 {
@@ -8,22 +8,38 @@ namespace ai_college_backend.Controllers
     [Route("api/[controller]")]
     public class PredictController : ControllerBase
     {
-        private readonly MLService _mlService;
+        private readonly IMLService _mlService;
+        private readonly ILogger<PredictController> _logger;
 
-        public PredictController(MLService mlService)
+        public PredictController(IMLService mlService, ILogger<PredictController> logger)
         {
             _mlService = mlService;
+            _logger = logger;
         }
 
         [HttpPost]
-        public async Task<IActionResult> Predict(PredictionRequest request)
+        public async Task<IActionResult> Predict([FromBody] PredictionRequest request)
         {
-            var result = await _mlService.GetPrediction(request);
+            if (request == null)
+                return BadRequest("Invalid request");
 
-            if (result == null)
-                return StatusCode(500, "ML service error");
+            try
+            {
+                var result = await _mlService.GetPrediction(request);
 
-            return Ok(result);
+                if (result == null)
+                {
+                    _logger.LogError("ML service returned null response");
+                    return StatusCode(500, "ML service error");
+                }
+
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in Predict API");
+                return StatusCode(500, "Internal server error");
+            }
         }
     }
 }

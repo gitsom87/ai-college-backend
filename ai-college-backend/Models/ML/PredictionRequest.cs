@@ -1,4 +1,4 @@
-namespace ai_college_backend.Models
+namespace ai_college_backend.Models.ML
 {
     public class PredictionRequest
     {
